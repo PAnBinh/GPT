@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải Hệ Phương Trình 2 Ẩn & Vẽ Đồ Thị</title>
+    <!-- Tích hợp Chart.js để vẽ đồ thị chuyên nghiệp -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #1e40af; /* Xanh dương đậm chủ đạo */
+            --secondary-color: #3b82f6; /* Xanh dương sáng */
+            --accent-color: #0284c7; /* Xanh trời */
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #cbd5e1;
+            --success-color: #16a34a;
+            --danger-color: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0fdfa;
+            background-image: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px; /* Mở rộng không gian để chứa cả đồ thị */
+            width: 100%;
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(30, 64, 175, 0.15);
+            border-top: 6px solid var(--primary-color);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 2rem;
+            font-size: 1rem;
+        }
+
+        /* Bố cục chia đôi khi có kết quả: Trái tính toán - Phải đồ thị */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .main-layout.solved {
+                grid-template-columns: 1.2fr 1fr;
+            }
+        }
+
+        .system-display {
+            background: #f1f5f9;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--secondary-color);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .equation-form {
+            display: grid;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .row-eq {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .eq-label {
+            font-weight: bold;
+            min-width: 45px;
+            color: var(--primary-color);
+        }
+
+        input[type="number"] {
+            width: 75px;
+            padding: 0.6rem;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            outline: none;
+            font-size: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .var-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button.btn-solve {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        button.btn-solve:hover {
+            background-color: #1d4ed8;
+        }
+
+        button.btn-clear {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        button.btn-clear:hover {
+            background-color: #cbd5e1;
+        }
+
+        /* Khối hiển thị kết quả */
+        .result-panel {
+            display: none;
+        }
+
+        .final-answer {
+            padding: 1rem;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .answer-success {
+            background-color: #dcfce7;
+            color: var(--success-color);
+            border: 1px solid #bbf7d0;
+        }
+
+        .answer-warning {
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+
+        .steps-title {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .gradient-accent {
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+        }
+
+        .step-block {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .step-block h4 {
+            color: var(--secondary-color);
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .math-expr {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 600;
+            background: #ffffff;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            display: inline-block;
+            border: 1px solid #e2e8f0;
+            margin: 0.2rem 0;
+            color: #0f172a;
+        }
+
+        /* Vùng Đồ Thị */
+        .chart-panel {
+            display: none;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1rem;
+            min-height: 350px;
+            position: sticky;
+            top: 20px;
+            align-self: start;
+        }
+
+        .chart-title {
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: auto !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Hệ Phương Trình 2 Ẩn & Hình Học Hóa</h1>
+    <p class="subtitle">Giải hệ phương trình bậc nhất và mô phỏng trực quan trên hệ trục tọa độ Oxy</p>
+
+    <div class="main-layout" id="mainLayout">
+        <!-- Cột bên trái: Nhập liệu và các bước giải -->
+        <div class="left-column">
+            <div class="system-display">
+                Hệ phương trình có dạng tổng quát:<br>
+                <strong>(d1): a₁x + b₁y = c₁</strong><br>
+                <strong>(d2): a₂x + b₂y = c₂</strong>
+            </div>
+
+            <div class="equation-form">
+                <!-- Đường thẳng d1 -->
+                <div class="row-eq">
+                    <span class="eq-label">(d1):</span>
+                    <input type="number" id="a1" value="2" step="any">
+                    <span class="var-label">x +</span>
+                    <input type="number" id="b1" value="1" step="any">
+                    <span class="var-label">y =</span>
+                    <input type="number" id="c1" value="5" step="any">
+                </div>
+
+                <!-- Đường thẳng d2 -->
+                <div class="row-eq">
+                    <span class="eq-label">(d2):</span>
+                    <input type="number" id="a2" value="1" step="any">
+                    <span class="var-label">x -</span>
+                    <input type="number" id="b2" value="1" step="any">
+                    <span class="var-label">y =</span>
+                    <input type="number" id="c2" value="1" step="any">
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-clear" onclick="clearForm()">Xóa sạch</button>
+                <button class="btn-solve" onclick="solveAndPlot()">Giải và Vẽ Đồ Thị</button>
+            </div>
+
+            <!-- Panel kết quả tính toán chi tiết -->
+            <div class="result-panel" id="resultPanel">
+                <div id="finalAnswer" class="final-answer"></div>
+                <h3 class="steps-title gradient-accent">Các bước giải chi tiết (Phương pháp Định thức Cramer):</h3>
+                <div id="stepsDetail"></div>
+            </div>
+        </div>
+
+        <!-- Cột bên phải: Đồ thị trực quan Oxy -->
+        <div class="chart-panel" id="chartPanel">
+            <div class="chart-title">Mô phỏng hình học trên hệ trục Oxy</div>
+            <div style="position: relative; width: 100%;">
+                <canvas id="oxyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let myChart = null; // Biến toàn cục lưu trữ đối tượng Chart
+
+    function solveAndPlot() {
+        // 1. Lấy dữ liệu đầu vào
+        const a1 = parseFloat(document.getElementById('a1').value);
+        const b1 = parseFloat(document.getElementById('b1').value);
+        const c1 = parseFloat(document.getElementById('c1').value);
+        const a2 = parseFloat(document.getElementById('a2').value);
+        const b2 = parseFloat(document.getElementById('b2').value);
+        const c2 = parseFloat(document.getElementById('c2').value);
+
+        if (isNaN(a1) || isNaN(b1) || isNaN(c1) || isNaN(a2) || isNaN(b2) || isNaN(c2)) {
+            alert("Vui lòng nhập đầy đủ giá trị cho tất cả các hệ số!");
+            return;
+        }
+
+        // Hiện các phân vùng giao diện
+        document.getElementById('mainLayout').classList.add('solved');
+        document.getElementById('resultPanel').style.display = 'block';
+        document.getElementById('chartPanel').style.display = 'block';
+
+        // 2. Tính toán định thức Cramer
+        const D = (a1 * b2) - (a2 * b1);
+        const Dx = (c1 * b2) - (c2 * b1);
+        const Dy = (a1 * c2) - (a2 * c1);
+
+        let htmlSteps = '';
+        let hasUniqueSolution = false;
+        let intersectX = 0;
+        let intersectY = 0;
+
+        // Bước 1: Ghi nhận hệ phương trình
+        htmlSteps += `
+            <div class="step-block">
+                <h4>Bước 1: Thiết lập hệ phương trình</h4>
+                Ta có hệ phương trình cụ thể:<br>
+                <div class="math-expr">(${a1})x + (${b1})y = ${c1}</div><br>
+                <div class="math-expr">(${a2})x + (${b2})y = ${c2}</div>
+            </div>
+        `;
+
+        // Bước 2: Tính toán D, Dx, Dy
+        htmlSteps += `
+            <div class="step-block">
+                <h4>Bước 2: Tính toán các định thức định danh</h4>
+                <ul>
+                    <li>Tính định thức chính D:<br>
+                        <div class="math-expr">D = a₁b₂ - a₂b₁ = (${a1})·(${b2}) - (${a2})·(${b1}) = ${D}</div>
+                    </li>
+                    <li style="margin-top: 8px;">Tính định thức phụ Dₓ:<br>
+                        <div class="math-expr">Dₓ = c₁b₂ - c₂b₁ = (${c1})·(${b2}) - (${c2})·(${b1}) = ${Dx}</div>
+                    </li>
+                    <li style="margin-top: 8px;">Tính định thức phụ D᳦:<br>
+                        <div class="math-expr">D᳦ = a₁c₂ - a₂c₁ = (${a1})·(${c2}) - (${a2})·(${c1}) = ${Dy}</div>
+                    </li>
+                </ul>
+            </div>
+        `;
+
+        const finalAnswer = document.getElementById('finalAnswer');
+
+        // Bước 3: Biện luận nghiệm
+        if (D !== 0) {
+            hasUniqueSolution = true;
+            intersectX = Dx / D;
+            intersectY = Dy / D;
+
+            // Định dạng hiển thị chuỗi kết quả
+            const x_disp = Number.isInteger(intersectX) ? intersectX : intersectX.toFixed(2);
+            const y_disp = Number.isInteger(intersectY) ? intersectY : intersectY.toFixed(2);
+
+            finalAnswer.className = "final-answer answer-success";
+            finalAnswer.innerHTML = `KẾT LUẬN: Hệ có nghiệm duy nhất (x ; y) = (${x_disp} ; ${y_disp})`;
+
+            htmlSteps += `
+                <div class="step-block">
+                    <h4>Bước 3: Kết luận nghiệm duy nhất</h4>
+                    Do định thức <div class="math-expr">D = ${D} ≠ 0</div> nên hệ có nghiệm độc nhất:<br>
+                    <div class="math-expr">x = Dₓ / D = ${Dx} / ${D} = ${x_disp}</div><br>
+                    <div class="math-expr">y = D᳦ / D = ${Dy} / ${D} = ${y_disp}</div>
+                </div>
+            `;
+        } else {
+            if (Dx === 0 && Dy === 0) {
+                finalAnswer.className = "final-answer answer-warning";
+                finalAnswer.innerHTML = `KẾT LUẬN: Hệ phương trình có VÔ SỐ NGHIỆM`;
+
+                htmlSteps += `
+                    <div class="step-block">
+                        <h4>Bước 3: Biện luận trường hợp đặc biệt</h4>
+                        Vì định thức <div class="math-expr">D = Dₓ = D᳦ = 0</div>.<br>
+                        Hai đường thẳng này hoàn toàn <strong>trùng nhau</strong> trên mặt phẳng hình học.
+                    </div>
+                `;
+            } else {
+                finalAnswer.className = "final-answer answer-warning";
+                finalAnswer.innerHTML = `KẾT LUẬN: Hệ phương trình VÔ NGHIỆM`;
+
+                htmlSteps += `
+                    <div class="step-block">
+                        <h4>Bước 3: Biện luận trường hợp đặc biệt</h4>
+                        Vì định thức <div class="math-expr">D = 0</div> nhưng <div class="math-expr">Dₓ = ${Dx}</div> hoặc <div class="math-expr">D᳦ = ${Dy}</div> khác 0.<br>
+                        Hai đường thẳng này <strong>song song</strong> và không có điểm chung nào.
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('stepsDetail').innerHTML = htmlSteps;
+
+        // 3. Xử lý tạo và dựng đồ thị Oxy
+        generateChart(a1, b1, c1, a2, b2, c2, hasUniqueSolution, intersectX, intersectY);
+    }
+
+    // Hàm sinh dữ liệu tọa độ cho đường thẳng ax + by = c
+    function generateLineData(a, b, c, startX, endX) {
+        let points = [];
+        if (b !== 0) {
+            for (let x = startX; x <= endX; x += 1) {
+                points.push({ x: x, y: (c - a * x) / b });
+            }
+        } else if (a !== 0) {
+            const xConst = c / a;
+            points.push({ x: xConst, y: -10 });
+            points.push({ x: xConst, y: 10 });
+        }
+        return points;
+    }
+
+    function generateChart(a1, b1, c1, a2, b2, c2, hasUnique, ix, iy) {
+        let minX = -10, maxX = 10;
+        if (hasUnique) {
+            minX = Math.floor(ix) - 5;
+            maxX = Math.ceil(ix) + 5;
+        }
+
+        const dataD1 = generateLineData(a1, b1, c1, minX, maxX);
+        const dataD2 = generateLineData(a2, b2, c2, minX, maxX);
+
+        let datasets = [
+            {
+                label: `(d1): ${a1}x + ${b1}y = ${c1}`,
+                data: dataD1,
+                borderColor: '#1e40af', 
+                backgroundColor: '#1e40af',
+                borderWidth: 3,
+                pointRadius: 0, 
+                hoverRadius: 0,
+                showLine: true
+            },
+            {
+                label: `(d2): ${a2}x + ${b2}y = ${c2}`,
+                data: dataD2,
+                borderColor: '#3b82f6', 
+                backgroundColor: '#3b82f6',
+                borderWidth: 3,
+                pointRadius: 0,
+                hoverRadius: 0,
+                showLine: true
+            }
+        ];
+
+        if (hasUnique) {
+            datasets.push({
+                label: `Giao điểm M (${ix.toFixed(2)}, ${iy.toFixed(2)})`,
+                data: [{ x: ix, y: iy }],
+                borderColor: '#dc2626', 
+                backgroundColor: '#dc2626',
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                showLine: false
+            });
+        }
+
+        if (myChart !== null) {
+            myChart.destroy();
+        }
+
+        const ctx = document.getElementById('oxyChart').getContext('2d');
+        myChart = new Chart(ctx, {
+            type: 'scatter',
+            data: { datasets: datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 1, 
+                scales: {
+                    x: {
+                        type: 'linear',
+                        position: 'bottom',
+                        title: { display: true, text: 'Trục hoành Ox', color: '#1e40af', font: { weight: 'bold' } },
+                        grid: { color: '#e2e8f0' }
+                    },
+                    y: {
+                        type: 'linear',
+                        title: { display: true, text: 'Trục tung Oy', color: '#1e40af', font: { weight: 'bold' } },
+                        grid: { color: '#e2e8f0' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { font: { size: 12, weight: '500' } }
+                    }
+                }
+            }
+        });
+    }
+
+    function clearForm() {
+        document.getElementById('a1').value = '';
+        document.getElementById('b1').value = '';
+        document.getElementById('c1').value = '';
+        document.getElementById('a2').value = '';
+        document.getElementById('b2').value = '';
+        document.getElementById('c2').value = '';
+        
+        document.getElementById('mainLayout').classList.remove('solved');
+        document.getElementById('resultPanel').style.display = 'none';
+        document.getElementById('chartPanel').style.display = 'none';
+        if (myChart !== null) {
+            myChart.destroy();
+            myChart = null;
+        }
+    }
+</script>
+
+</body>
+</html>
